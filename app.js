@@ -27,8 +27,11 @@ let activeView = window.location.hash.replace("#", "") || "wishlist";
 let activeCategory = "all";
 let searchQuery = "";
 let sortMode = "recent";
+let activeOrderFilter = "active";
+let orderSortMode = "recent";
 let editingItemId = null;
 let editingGiftId = null;
+let editingOrderId = null;
 let imageDraft = "";
 let toastTimer = null;
 let saveTimer = null;
@@ -42,7 +45,8 @@ function defaultState() {
   return {
     categories: DEFAULT_CATEGORIES.map((category) => ({ ...category })),
     items: [],
-    giftCards: []
+    giftCards: [],
+    orders: []
   };
 }
 
@@ -91,7 +95,22 @@ function normalizeState(raw) {
       }))
     : [];
 
-  return { categories, items, giftCards };
+  const orders = Array.isArray(raw.orders)
+    ? raw.orders.map((order) => ({
+        id: String(order.id || createId("order")),
+        item: String(order.item || order.title || "Order"),
+        store: String(order.store || ""),
+        price: order.price === null || order.price === "" || order.price === undefined ? null : Number(order.price) || 0,
+        status: ["ordered", "shipped", "out-for-delivery", "delivered"].includes(order.status) ? order.status : "ordered",
+        expected: String(order.expected || order.expectedDate || ""),
+        trackingUrl: String(order.trackingUrl || order.url || ""),
+        orderNumber: String(order.orderNumber || ""),
+        notes: String(order.notes || ""),
+        createdAt: Number(order.createdAt || Date.now())
+      }))
+    : [];
+
+  return { categories, items, giftCards, orders };
 }
 
 function safeId(value) {
@@ -204,7 +223,8 @@ async function saveState() {
   const payload = {
     categories: appState.categories,
     items: appState.items,
-    giftCards: appState.giftCards
+    giftCards: appState.giftCards,
+    orders: appState.orders
   };
 
   try {
@@ -229,7 +249,7 @@ async function saveState() {
 }
 
 function switchView(view) {
-  const allowedViews = ["wishlist", "giftcards", "insights"];
+  const allowedViews = ["wishlist", "giftcards", "orders", "insights"];
   activeView = allowedViews.includes(view) ? view : "wishlist";
   history.replaceState(null, "", `#${activeView}`);
   render();
@@ -241,6 +261,7 @@ function render() {
   renderViewVisibility();
   renderWishlist();
   renderGiftCards();
+  renderOrders();
   renderInsights();
   renderStats();
 }
@@ -248,6 +269,7 @@ function render() {
 function renderNavigation() {
   $("#navWishlistCount").textContent = appState.items.length;
   $("#navGiftCount").textContent = appState.giftCards.length;
+  $("#navOrderCount").textContent = appState.orders.filter((order) => order.status !== "delivered").length;
 
   $$('[data-view-link]').forEach((element) => {
     const view = element.dataset.viewLink;
@@ -345,6 +367,99 @@ function renderGiftCards() {
   $("#giftTotalBalance").textContent = formatMoney(total);
   $("#giftTotalCards").textContent = cards.length;
   $("#giftExpiringSoon").textContent = expiringSoon;
+}
+
+function orderStatusMeta(status) {
+  const metadata = {
+    ordered: { label: "Ordered", icon: "✦" },
+    shipped: { label: "Shipped", icon: "↗" },
+    "out-for-delivery": { label: "Out for delivery", icon: "⌁" },
+    delivered: { label: "Delivered", icon: "✓" }
+  };
+  return metadata[status] || metadata.ordered;
+}
+
+function orderStatusIndex(status) {
+  return ["ordered", "shipped", "out-for-delivery", "delivered"].indexOf(status);
+}
+
+function orderExpectedLabel(value) {
+  if (!value) return "No date yet";
+  const days = daysUntil(value);
+  if (days < 0) return `Expected ${formatDate(value)}`;
+  if (days === 0) return "Expected today";
+  if (days === 1) return "Expected tomorrow";
+  if (days <= 7) return `Expected in ${days} days`;
+  return formatDate(value);
+}
+
+function visibleOrders() {
+  let orders = [...appState.orders];
+  if (activeOrderFilter === "active") orders = orders.filter((order) => order.status !== "delivered");
+  if (activeOrderFilter === "delivered") orders = orders.filter((order) => order.status === "delivered");
+
+  return orders.sort((a, b) => {
+    if (orderSortMode === "arrival") {
+      const aDate = a.expected ? new Date(`${a.expected}T12:00:00`).getTime() : Number.MAX_SAFE_INTEGER;
+      const bDate = b.expected ? new Date(`${b.expected}T12:00:00`).getTime() : Number.MAX_SAFE_INTEGER;
+      return aDate - bDate;
+    }
+    if (orderSortMode === "price-high") return (Number(b.price) || 0) - (Number(a.price) || 0);
+    if (orderSortMode === "store") return a.store.localeCompare(b.store);
+    return Number(b.createdAt || 0) - Number(a.createdAt || 0);
+  });
+}
+
+function orderCard(order) {
+  const meta = orderStatusMeta(order.status);
+  const trackingLink = normalizeUrl(order.trackingUrl);
+  const statuses = ["ordered", "shipped", "out-for-delivery", "delivered"];
+  const currentIndex = orderStatusIndex(order.status);
+  const timeline = statuses.map((status, index) => {
+    const statusMeta = orderStatusMeta(status);
+    const stateClass = index < currentIndex ? "is-done" : index === currentIndex ? "is-current" : "";
+    return `<div class="order-step ${stateClass}"><span>${index < currentIndex ? "✓" : statusMeta.icon}</span><small>${escapeHtml(statusMeta.label)}</small></div>`;
+  }).join("");
+  const notes = order.notes ? escapeHtml(order.notes).replace(/\n/g, "<br />") : "No notes added.";
+  const tracking = trackingLink
+    ? `<a class="order-link" href="${escapeHtml(trackingLink)}" target="_blank" rel="noopener noreferrer">Track package ↗</a>`
+    : '<span class="order-link is-muted">No tracking link</span>';
+  const action = order.status === "delivered"
+    ? `<button class="order-text-button" type="button" data-action="reopen-order" data-id="${escapeHtml(order.id)}">Move back to active</button>`
+    : `<button class="order-text-button" type="button" data-action="advance-order" data-id="${escapeHtml(order.id)}">Advance status →</button>`;
+
+  return `<article class="order-card ${order.status === "delivered" ? "is-delivered" : ""}"><div class="order-card-header"><div><span class="order-kicker">${escapeHtml(order.store || "Online order")}</span><h3>${escapeHtml(order.item)}</h3>${order.orderNumber ? `<small>Order ${escapeHtml(order.orderNumber)}</small>` : ""}</div><div class="order-card-actions"><button class="card-action" type="button" data-action="edit-order" data-id="${escapeHtml(order.id)}" aria-label="Edit ${escapeHtml(order.item)}" title="Edit">✎</button><button class="card-action" type="button" data-action="delete-order" data-id="${escapeHtml(order.id)}" aria-label="Delete ${escapeHtml(order.item)}" title="Delete">×</button></div></div><div class="order-status-line"><span class="status-pill status-${escapeHtml(order.status)}">${meta.icon} ${escapeHtml(meta.label)}</span><strong>${formatMoney(order.price)}</strong></div><div class="order-timeline">${timeline}</div><div class="order-detail-row"><div><span>Delivery</span><strong>${escapeHtml(orderExpectedLabel(order.expected))}</strong></div><div><span>Notes</span><strong>${notes}</strong></div></div><div class="order-card-footer">${tracking}${action}</div></article>`;
+}
+
+function renderOrders() {
+  const activeOrders = appState.orders.filter((order) => order.status !== "delivered");
+  const deliveredOrders = appState.orders.filter((order) => order.status === "delivered");
+  const activeSpend = activeOrders.reduce((sum, order) => sum + (Number(order.price) || 0), 0);
+  const arrivingSoon = activeOrders.filter((order) => order.expected && daysUntil(order.expected) >= 0 && daysUntil(order.expected) <= 7).length;
+
+  $("#orderOpenCount").textContent = activeOrders.length;
+  $("#orderSpend").textContent = formatMoney(activeSpend);
+  $("#orderSoonCount").textContent = arrivingSoon;
+  $("#activeOrderFilterCount").textContent = activeOrders.length;
+  $("#allOrderFilterCount").textContent = appState.orders.length;
+  $("#deliveredOrderFilterCount").textContent = deliveredOrders.length;
+
+  $$('[data-order-filter]').forEach((button) => button.classList.toggle("is-active", button.dataset.orderFilter === activeOrderFilter));
+  const orders = visibleOrders();
+  $("#orderGrid").innerHTML = orders.map(orderCard).join("");
+  $("#orderGrid").hidden = orders.length === 0;
+  $("#orderEmpty").hidden = orders.length !== 0;
+
+  if (activeOrderFilter === "delivered") {
+    $("#orderEmptyTitle").textContent = "Nothing delivered yet.";
+    $("#orderEmptyMessage").textContent = "Your finished deliveries will collect here when you mark an order as delivered.";
+  } else if (appState.orders.length) {
+    $("#orderEmptyTitle").textContent = "Everything has arrived.";
+    $("#orderEmptyMessage").textContent = "Your active orders are all done. Add another order whenever the next good thing finds you.";
+  } else {
+    $("#orderEmptyTitle").textContent = "No orders on the way.";
+    $("#orderEmptyMessage").textContent = "Add an order after checkout so you can keep the exciting part visible.";
+  }
 }
 
 function giftCard(card) {
@@ -469,6 +584,24 @@ function openGiftModal(id = null) {
   $("#giftNotes").value = gift?.notes || "";
   openModal("giftModal");
   window.setTimeout(() => $("#giftBrand").focus(), 60);
+}
+
+function openOrderModal(id = null) {
+  editingOrderId = id;
+  const order = id ? appState.orders.find((entry) => entry.id === id) : null;
+  $("#orderForm").reset();
+  $("#orderModalTitle").textContent = order ? "Edit order" : "Add an order";
+  $('#orderForm button[type="submit"]').textContent = order ? "Save changes" : "Save order";
+  $("#orderItem").value = order?.item || "";
+  $("#orderStore").value = order?.store || "";
+  $("#orderPrice").value = order?.price ?? "";
+  $("#orderStatus").value = order?.status || "ordered";
+  $("#orderExpected").value = order?.expected || "";
+  $("#orderTrackingUrl").value = order?.trackingUrl || "";
+  $("#orderNumber").value = order?.orderNumber || "";
+  $("#orderNotes").value = order?.notes || "";
+  openModal("orderModal");
+  window.setTimeout(() => $("#orderItem").focus(), 60);
 }
 
 function showToast(message) {
@@ -599,6 +732,47 @@ function handleGiftSubmit(event) {
   showToast(editingGiftId ? "Gift card updated." : "Gift card saved.");
 }
 
+function handleOrderSubmit(event) {
+  event.preventDefault();
+  const item = $("#orderItem").value.trim();
+  const store = $("#orderStore").value.trim();
+  const rawUrl = $("#orderTrackingUrl").value.trim();
+  const trackingUrl = normalizeUrl(rawUrl);
+  if (!item || !store) {
+    if (!item) $("#orderItem").reportValidity();
+    else $("#orderStore").reportValidity();
+    return;
+  }
+  if (rawUrl && !trackingUrl) {
+    $("#orderTrackingUrl").setCustomValidity("Please enter a valid tracking link.");
+    $("#orderTrackingUrl").reportValidity();
+    return;
+  }
+  $("#orderTrackingUrl").setCustomValidity("");
+
+  const existing = editingOrderId ? appState.orders.find((order) => order.id === editingOrderId) : null;
+  const price = $("#orderPrice").value.trim();
+  const nextOrder = {
+    id: editingOrderId || createId("order"),
+    item,
+    store,
+    price: price === "" ? null : Number(price) || 0,
+    status: $("#orderStatus").value,
+    expected: $("#orderExpected").value,
+    trackingUrl,
+    orderNumber: $("#orderNumber").value.trim(),
+    notes: $("#orderNotes").value.trim(),
+    createdAt: existing?.createdAt || Date.now()
+  };
+
+  if (editingOrderId) appState.orders = appState.orders.map((order) => order.id === editingOrderId ? nextOrder : order);
+  else appState.orders.unshift(nextOrder);
+  queueSave();
+  closeModal("orderModal");
+  render();
+  showToast(editingOrderId ? "Order updated." : "Order saved.");
+}
+
 function deleteItem(id) {
   const item = appState.items.find((entry) => entry.id === id);
   if (!item || !window.confirm(`Remove “${item.title}” from your wishlist?`)) return;
@@ -617,6 +791,35 @@ function deleteGift(id) {
   showToast("Gift card removed.");
 }
 
+function deleteOrder(id) {
+  const order = appState.orders.find((entry) => entry.id === id);
+  if (!order || !window.confirm(`Remove the ${order.item} order?`)) return;
+  appState.orders = appState.orders.filter((entry) => entry.id !== id);
+  queueSave();
+  render();
+  showToast("Order removed.");
+}
+
+function advanceOrder(id) {
+  const order = appState.orders.find((entry) => entry.id === id);
+  if (!order) return;
+  const statuses = ["ordered", "shipped", "out-for-delivery", "delivered"];
+  const nextIndex = Math.min(statuses.length - 1, orderStatusIndex(order.status) + 1);
+  order.status = statuses[nextIndex];
+  queueSave();
+  render();
+  showToast(order.status === "delivered" ? "Marked as delivered." : `Order marked ${orderStatusMeta(order.status).label.toLowerCase()}.`);
+}
+
+function reopenOrder(id) {
+  const order = appState.orders.find((entry) => entry.id === id);
+  if (!order) return;
+  order.status = "out-for-delivery";
+  queueSave();
+  render();
+  showToast("Order moved back to active.");
+}
+
 function bindEvents() {
   $$('[data-view-link]').forEach((element) => element.addEventListener("click", (event) => {
     event.preventDefault();
@@ -625,14 +828,17 @@ function bindEvents() {
 
   $$('[data-context-add]').forEach((element) => element.addEventListener("click", () => {
     if (activeView === "giftcards") openGiftModal();
+    else if (activeView === "orders") openOrderModal();
     else openItemModal();
   }));
 
   $("#addWishButton").addEventListener("click", () => openItemModal());
-  $("#mobileAddButton").addEventListener("click", () => activeView === "giftcards" ? openGiftModal() : openItemModal());
+  $("#mobileAddButton").addEventListener("click", () => activeView === "giftcards" ? openGiftModal() : activeView === "orders" ? openOrderModal() : openItemModal());
   $("#addCategoryButton").addEventListener("click", openCategoryModal);
   $("#addGiftCardButton").addEventListener("click", () => openGiftModal());
   $("#giftEmptyAction").addEventListener("click", () => openGiftModal());
+  $("#addOrderButton").addEventListener("click", () => openOrderModal());
+  $("#orderEmptyAction").addEventListener("click", () => openOrderModal());
 
   $("#categoryChips").addEventListener("click", (event) => {
     const chip = event.target.closest("[data-category]");
@@ -682,9 +888,31 @@ function bindEvents() {
     if (button.dataset.action === "delete-gift") deleteGift(button.dataset.id);
   });
 
+  $("#orderFilters").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-order-filter]");
+    if (!button) return;
+    activeOrderFilter = button.dataset.orderFilter;
+    renderOrders();
+  });
+
+  $("#orderSort").addEventListener("change", (event) => {
+    orderSortMode = event.target.value;
+    renderOrders();
+  });
+
+  $("#orderGrid").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-action]");
+    if (!button) return;
+    if (button.dataset.action === "edit-order") openOrderModal(button.dataset.id);
+    if (button.dataset.action === "delete-order") deleteOrder(button.dataset.id);
+    if (button.dataset.action === "advance-order") advanceOrder(button.dataset.id);
+    if (button.dataset.action === "reopen-order") reopenOrder(button.dataset.id);
+  });
+
   $("#itemForm").addEventListener("submit", handleItemSubmit);
   $("#categoryForm").addEventListener("submit", handleCategorySubmit);
   $("#giftForm").addEventListener("submit", handleGiftSubmit);
+  $("#orderForm").addEventListener("submit", handleOrderSubmit);
 
   $("#itemImageFile").addEventListener("change", async (event) => {
     const file = event.target.files?.[0];

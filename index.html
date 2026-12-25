@@ -30,6 +30,9 @@
           <button class="nav-item" type="button" data-view-link="giftcards">
             <span>▣</span><b>Gift cards</b><em id="navGiftCount">0</em>
           </button>
+          <button class="nav-item" type="button" data-view-link="orders">
+            <span>⌁</span><b>Orders</b><em id="navOrderCount">0</em>
+          </button>
           <button class="nav-item" type="button" data-view-link="insights">
             <span>◒</span><b>Insights</b><em>·</em>
           </button>
@@ -104,6 +107,19 @@
           <div class="empty-state" id="giftEmpty"><div class="empty-mark gift-mark">▣</div><h3>No gift cards yet.</h3><p>Add store credit, birthday cards, or the one you are saving for a very specific purchase.</p><button class="button button-plum" id="giftEmptyAction" type="button">Add a gift card</button></div>
         </section>
 
+        <section class="view-section" id="ordersView" data-view="orders" hidden>
+          <div class="page-heading compact-heading">
+            <div><p class="eyebrow">The fun part is getting closer</p><h2>Orders <em>on the way.</em></h2><p class="page-description">Keep delivery dates, order numbers, and tracking links together until everything arrives at your door.</p></div>
+            <button class="button button-plum heading-add" id="addOrderButton" type="button"><strong>＋</strong> Add an order</button>
+          </div>
+          <div class="order-summary"><div><span>On the way</span><strong id="orderOpenCount">0</strong><small>active orders</small></div><div><span>Estimated spend</span><strong id="orderSpend">$0</strong><small>for active orders</small></div><div><span>Arriving soon</span><strong id="orderSoonCount">0</strong><small>within the next 7 days</small></div></div>
+          <section class="content-card order-collection-card">
+            <div class="order-toolbar"><div class="order-filter-chips" id="orderFilters" aria-label="Order filters"><button class="order-filter is-active" type="button" data-order-filter="active">On the way <span id="activeOrderFilterCount">0</span></button><button class="order-filter" type="button" data-order-filter="all">All orders <span id="allOrderFilterCount">0</span></button><button class="order-filter" type="button" data-order-filter="delivered">Delivered <span id="deliveredOrderFilterCount">0</span></button></div><select id="orderSort" aria-label="Sort orders"><option value="recent">Recently added</option><option value="arrival">Expected arrival</option><option value="price-high">Price: high to low</option><option value="store">Store: A to Z</option></select></div>
+            <div class="order-grid" id="orderGrid"></div>
+            <div class="empty-state" id="orderEmpty" hidden><div class="empty-mark order-mark">⌁</div><h3 id="orderEmptyTitle">No orders on the way.</h3><p id="orderEmptyMessage">Add an order after checkout so you can keep the exciting part visible.</p><button class="button button-plum" id="orderEmptyAction" type="button">Add an order</button></div>
+          </section>
+        </section>
+
         <section class="view-section" id="insightsView" data-view="insights" hidden>
           <div class="page-heading compact-heading"><div><p class="eyebrow">A little perspective</p><h2>Your wishlist, <em>at a glance.</em></h2><p class="page-description">A calm overview of what you are saving, where it is adding up, and what is already yours.</p></div></div>
           <div class="insight-grid" id="insightGrid"></div>
@@ -115,6 +131,7 @@
 
     <nav class="bottom-nav" aria-label="Mobile navigation">
       <button class="bottom-nav-item is-active" type="button" data-view-link="wishlist"><span>✦</span><small>Wishlist</small></button>
+      <button class="bottom-nav-item" type="button" data-view-link="orders"><span>⌁</span><small>Orders</small></button>
       <button class="bottom-nav-item" type="button" data-context-add><span class="bottom-add">＋</span><small>Add</small></button>
       <button class="bottom-nav-item" type="button" data-view-link="giftcards"><span>▣</span><small>Gift cards</small></button>
       <button class="bottom-nav-item" type="button" data-view-link="insights"><span>◒</span><small>Insights</small></button>
@@ -145,6 +162,13 @@
       <section class="modal-panel modal-small" role="dialog" aria-modal="true" aria-labelledby="giftModalTitle">
         <div class="modal-header"><div><p class="eyebrow">Keep the balance visible</p><h2 id="giftModalTitle">Add a gift card</h2></div><button class="close-button" type="button" data-close-modal="giftModal" aria-label="Close">×</button></div>
         <form id="giftForm" class="modal-form"><label class="field"><span>Brand or store</span><input id="giftBrand" type="text" maxlength="40" placeholder="Sephora, Target, ..." required /></label><div class="form-grid form-grid-two"><label class="field"><span>Remaining balance</span><input id="giftBalance" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required /></label><label class="field"><span>Original value <small>optional</small></span><input id="giftOriginal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></label></div><div class="form-grid form-grid-two"><label class="field"><span>Expiration <small>optional</small></span><input id="giftExpiration" type="date" /></label><label class="field"><span>Last 4 digits <small>optional</small></span><input id="giftLast4" type="text" maxlength="4" inputmode="numeric" placeholder="1234" /></label></div><label class="field"><span>Card link <small>optional</small></span><input id="giftUrl" type="text" placeholder="https://..." /></label><label class="field"><span>Notes <small>optional</small></span><textarea id="giftNotes" maxlength="180" rows="3" placeholder="What are you saving this for?"></textarea></label><div class="modal-actions"><button class="button button-quiet" type="button" data-close-modal="giftModal">Cancel</button><button class="button button-plum" type="submit">Save gift card</button></div></form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="orderModal" hidden>
+      <section class="modal-panel modal-small" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle">
+        <div class="modal-header"><div><p class="eyebrow">A little delivery diary</p><h2 id="orderModalTitle">Add an order</h2></div><button class="close-button" type="button" data-close-modal="orderModal" aria-label="Close">×</button></div>
+        <form id="orderForm" class="modal-form"><label class="field"><span>What did you order?</span><input id="orderItem" type="text" maxlength="80" placeholder="The linen set" required /></label><div class="form-grid form-grid-two"><label class="field"><span>Store</span><input id="orderStore" type="text" maxlength="40" placeholder="Zara, Nike, ..." required /></label><label class="field"><span>Price <small>optional</small></span><input id="orderPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></label></div><div class="form-grid form-grid-two"><label class="field"><span>Status</span><select id="orderStatus"><option value="ordered">Ordered</option><option value="shipped">Shipped</option><option value="out-for-delivery">Out for delivery</option><option value="delivered">Delivered</option></select></label><label class="field"><span>Expected date <small>optional</small></span><input id="orderExpected" type="date" /></label></div><label class="field"><span>Tracking link <small>optional</small></span><input id="orderTrackingUrl" type="text" placeholder="https://tracking..." /></label><label class="field"><span>Order number <small>optional</small></span><input id="orderNumber" type="text" maxlength="45" placeholder="#123456" /></label><label class="field"><span>Notes <small>optional</small></span><textarea id="orderNotes" maxlength="180" rows="3" placeholder="Color, size, delivery note..." ></textarea></label><div class="modal-actions"><button class="button button-quiet" type="button" data-close-modal="orderModal">Cancel</button><button class="button button-plum" type="submit">Save order</button></div></form>
       </section>
     </div>
 
