@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#2c2735" />
+    <meta name="description" content="Wishnest is a private, personal wishlist and gift-card organizer." />
+    <link rel="manifest" href="manifest.json" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <title>Wishnest</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Primary navigation">
+        <a class="brand" href="#wishlist" data-view-link="wishlist" aria-label="Wishnest home">
+          <span class="brand-mark">✦</span>
+          <span class="brand-copy"><small>your</small><strong>WISHNEST</strong></span>
+        </a>
+
+        <div class="sidebar-intro">
+          <p class="eyebrow">A little place for</p>
+          <h1>everything you want next.</h1>
+        </div>
+
+        <nav class="side-nav">
+          <button class="nav-item is-active" type="button" data-view-link="wishlist">
+            <span>✦</span><b>Wishlist</b><em id="navWishlistCount">0</em>
+          </button>
+          <button class="nav-item" type="button" data-view-link="giftcards">
+            <span>▣</span><b>Gift cards</b><em id="navGiftCount">0</em>
+          </button>
+          <button class="nav-item" type="button" data-view-link="insights">
+            <span>◒</span><b>Insights</b><em>·</em>
+          </button>
+        </nav>
+
+        <div class="sidebar-footer">
+          <div class="sidebar-note"><span>♡</span><p>Little treats,<br />big energy.</p></div>
+          <button class="button button-yellow button-full" type="button" data-context-add>
+            <strong>＋</strong> Add a wish
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <a class="mobile-brand" href="#wishlist" data-view-link="wishlist"><span class="brand-mark">✦</span><strong>WISHNEST</strong></a>
+          <div class="topbar-actions">
+            <button class="button button-quiet install-button" id="installButton" type="button" hidden>Install app</button>
+            <button class="icon-button" id="mobileAddButton" type="button" aria-label="Add a wish">＋</button>
+            <div class="avatar" aria-label="Your profile">Y</div>
+          </div>
+        </header>
+
+        <section class="view-section" id="wishlistView" data-view="wishlist">
+          <div class="page-heading">
+            <div>
+              <p class="eyebrow">My wishlist <span id="heroItemCount"></span></p>
+              <h2>Your next <em>yes</em> starts here.</h2>
+              <p class="page-description">Keep every lovely little find in one place — from everyday essentials to the completely unnecessary things you cannot stop thinking about.</p>
+            </div>
+            <button class="button button-plum heading-add" id="addWishButton" type="button"><strong>＋</strong> Add a wish</button>
+          </div>
+
+          <div class="stats-grid" aria-label="Wishlist summary">
+            <article class="stat-card stat-peach"><span class="stat-label">♡ Saved items</span><strong id="statItems">0</strong><small id="statItemsDetail">ready for their moment</small></article>
+            <article class="stat-card stat-mint"><span class="stat-label">$ Wishlist value</span><strong id="statWishlistValue">$0</strong><small id="statWishlistDetail">all your maybe-laters</small></article>
+            <article class="stat-card stat-lilac"><span class="stat-label">▣ Gift card balance</span><strong id="statGiftBalance">$0</strong><small id="statGiftDetail">waiting to be used</small></article>
+            <article class="stat-card stat-yellow"><span class="stat-label">✓ Already yours</span><strong id="statOwned">0</strong><small id="statOwnedDetail">marked as bought</small></article>
+          </div>
+
+          <section class="content-card category-card">
+            <div class="section-heading"><div><p class="eyebrow">Organize your finds</p><h3>Your sections</h3></div><button class="button button-outline" id="addCategoryButton" type="button">＋ Add section</button></div>
+            <div class="category-chips" id="categoryChips" aria-label="Wishlist categories"></div>
+          </section>
+
+          <section class="content-card collection-card">
+            <div class="toolbar">
+              <div class="search-box"><span>⌕</span><input id="searchInput" type="search" placeholder="Search your wishlist..." autocomplete="off" /></div>
+              <div class="toolbar-controls">
+                <select id="sortSelect" aria-label="Sort wishlist">
+                  <option value="recent">Recently added</option>
+                  <option value="price-low">Price: low to high</option>
+                  <option value="price-high">Price: high to low</option>
+                  <option value="name">Name: A to Z</option>
+                </select>
+                <button class="icon-button" id="layoutButton" type="button" aria-label="Switch to list view" title="Switch to list view">▦</button>
+              </div>
+            </div>
+            <div class="collection-heading"><h3 id="collectionTitle">All wishes <span id="collectionCount">0 items</span></h3><span>Tap any card to edit it.</span></div>
+            <div class="item-grid" id="itemGrid"></div>
+            <div class="empty-state" id="itemEmpty" hidden><div class="empty-mark">✦</div><h3 id="itemEmptyTitle">Your nest is waiting.</h3><p id="itemEmptyMessage">Add the first thing you have been eyeing and keep the good ideas close.</p><button class="button button-plum" type="button" data-context-add>Add your first wish</button></div>
+          </section>
+        </section>
+
+        <section class="view-section" id="giftcardsView" data-view="giftcards" hidden>
+          <div class="page-heading compact-heading">
+            <div><p class="eyebrow">Money already waiting</p><h2>Gift cards, <em>organized.</em></h2><p class="page-description">Keep balances, expiration dates, and the little details together so nothing gets forgotten.</p></div>
+            <button class="button button-plum heading-add" id="addGiftCardButton" type="button"><strong>＋</strong> Add a gift card</button>
+          </div>
+          <div class="gift-summary"><div><span>Total available</span><strong id="giftTotalBalance">$0</strong></div><div><span>Cards saved</span><strong id="giftTotalCards">0</strong></div><div><span>Expiring soon</span><strong id="giftExpiringSoon">0</strong></div></div>
+          <div class="gift-grid" id="giftGrid"></div>
+          <div class="empty-state" id="giftEmpty"><div class="empty-mark gift-mark">▣</div><h3>No gift cards yet.</h3><p>Add store credit, birthday cards, or the one you are saving for a very specific purchase.</p><button class="button button-plum" id="giftEmptyAction" type="button">Add a gift card</button></div>
+        </section>
+
+        <section class="view-section" id="insightsView" data-view="insights" hidden>
+          <div class="page-heading compact-heading"><div><p class="eyebrow">A little perspective</p><h2>Your wishlist, <em>at a glance.</em></h2><p class="page-description">A calm overview of what you are saving, where it is adding up, and what is already yours.</p></div></div>
+          <div class="insight-grid" id="insightGrid"></div>
+          <div class="content-card breakdown-card"><div class="section-heading"><div><p class="eyebrow">Where your wishes live</p><h3>Category breakdown</h3></div><span class="muted-label" id="breakdownTotal">0 items</span></div><div id="categoryBreakdown"></div></div>
+          <div class="content-card recent-card"><div class="section-heading"><div><p class="eyebrow">The latest additions</p><h3>Recently saved</h3></div></div><div id="recentList"></div></div>
+        </section>
+      </main>
+    </div>
+
+    <nav class="bottom-nav" aria-label="Mobile navigation">
+      <button class="bottom-nav-item is-active" type="button" data-view-link="wishlist"><span>✦</span><small>Wishlist</small></button>
+      <button class="bottom-nav-item" type="button" data-context-add><span class="bottom-add">＋</span><small>Add</small></button>
+      <button class="bottom-nav-item" type="button" data-view-link="giftcards"><span>▣</span><small>Gift cards</small></button>
+      <button class="bottom-nav-item" type="button" data-view-link="insights"><span>◒</span><small>Insights</small></button>
+    </nav>
+
+    <div class="modal-backdrop" id="itemModal" hidden>
+      <section class="modal-panel modal-large" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+        <div class="modal-header"><div><p class="eyebrow">Keep it close</p><h2 id="itemModalTitle">Add a wish</h2></div><button class="close-button" type="button" data-close-modal="itemModal" aria-label="Close">×</button></div>
+        <form id="itemForm" class="modal-form">
+          <div class="image-picker">
+            <div class="image-preview" id="imagePreview"><span>✦</span><small>item image</small></div>
+            <div class="image-picker-controls"><label class="button button-outline upload-label" for="itemImageFile">Upload a photo<input id="itemImageFile" type="file" accept="image/*" hidden /></label><span>or paste an image link</span><input id="itemImageUrl" type="text" placeholder="https://..." /></div>
+          </div>
+          <div class="form-grid form-grid-two"><label class="field field-wide"><span>What are you wishing for?</span><input id="itemTitle" type="text" maxlength="80" placeholder="The perfect everyday jacket" required /></label><label class="field"><span>Brand</span><input id="itemBrand" type="text" maxlength="40" placeholder="Nike, Zara, ..." /></label><label class="field"><span>Price</span><input id="itemPrice" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></label><label class="field"><span>Size</span><input id="itemSize" type="text" maxlength="24" placeholder="M, 8, One size" /></label><label class="field"><span>Section</span><select id="itemCategory" required></select></label><label class="field field-wide"><span>Product link <small>optional</small></span><input id="itemProductUrl" type="text" placeholder="https://shop.com/product" /></label><label class="field field-wide"><span>Notes <small>optional</small></span><textarea id="itemNotes" maxlength="220" placeholder="The color, the feeling, the very specific reason..." rows="3"></textarea></label></div>
+          <div class="modal-actions"><button class="button button-quiet" type="button" data-close-modal="itemModal">Cancel</button><button class="button button-plum" type="submit">Save this wish ✦</button></div>
+        </form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="categoryModal" hidden>
+      <section class="modal-panel modal-small" role="dialog" aria-modal="true" aria-labelledby="categoryModalTitle">
+        <div class="modal-header"><div><p class="eyebrow">Make it yours</p><h2 id="categoryModalTitle">Add a section</h2></div><button class="close-button" type="button" data-close-modal="categoryModal" aria-label="Close">×</button></div>
+        <form id="categoryForm" class="modal-form"><label class="field"><span>Section name</span><input id="categoryName" type="text" maxlength="26" placeholder="Home, Travel, Books..." required /></label><div class="form-grid form-grid-two"><label class="field"><span>Icon</span><input id="categoryIcon" type="text" maxlength="2" placeholder="✿" /></label><label class="field"><span>Color</span><input id="categoryColor" type="color" value="#e4d8f2" /></label></div><div class="modal-actions"><button class="button button-quiet" type="button" data-close-modal="categoryModal">Cancel</button><button class="button button-plum" type="submit">Add section</button></div></form>
+      </section>
+    </div>
+
+    <div class="modal-backdrop" id="giftModal" hidden>
+      <section class="modal-panel modal-small" role="dialog" aria-modal="true" aria-labelledby="giftModalTitle">
+        <div class="modal-header"><div><p class="eyebrow">Keep the balance visible</p><h2 id="giftModalTitle">Add a gift card</h2></div><button class="close-button" type="button" data-close-modal="giftModal" aria-label="Close">×</button></div>
+        <form id="giftForm" class="modal-form"><label class="field"><span>Brand or store</span><input id="giftBrand" type="text" maxlength="40" placeholder="Sephora, Target, ..." required /></label><div class="form-grid form-grid-two"><label class="field"><span>Remaining balance</span><input id="giftBalance" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" required /></label><label class="field"><span>Original value <small>optional</small></span><input id="giftOriginal" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.00" /></label></div><div class="form-grid form-grid-two"><label class="field"><span>Expiration <small>optional</small></span><input id="giftExpiration" type="date" /></label><label class="field"><span>Last 4 digits <small>optional</small></span><input id="giftLast4" type="text" maxlength="4" inputmode="numeric" placeholder="1234" /></label></div><label class="field"><span>Card link <small>optional</small></span><input id="giftUrl" type="text" placeholder="https://..." /></label><label class="field"><span>Notes <small>optional</small></span><textarea id="giftNotes" maxlength="180" rows="3" placeholder="What are you saving this for?"></textarea></label><div class="modal-actions"><button class="button button-quiet" type="button" data-close-modal="giftModal">Cancel</button><button class="button button-plum" type="submit">Save gift card</button></div></form>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="app.js" defer></script>
+  </body>
+</html>

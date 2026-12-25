@@ -1,0 +1,19 @@
+{
+  "name": "Wishnest",
+  "short_name": "Wishnest",
+  "description": "A private wishlist and gift-card organizer.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f7f5f0",
+  "theme_color": "#2d2735",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
