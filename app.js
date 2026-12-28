@@ -230,6 +230,7 @@ async function readSavedState() {
 function queueSave() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(saveState, 180);
+  window.dispatchEvent(new CustomEvent("wishnest:state-changed"));
 }
 
 async function saveState() {
