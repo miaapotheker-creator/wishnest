@@ -89,7 +89,7 @@
     submitButton.disabled = true;
     const email = form.querySelector("#authEmail").value.trim();
     const password = form.querySelector("#authPassword").value;
-    const result = signupMode ? await cloud.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } }) : await cloud.auth.signInWithPassword({ email, password });
+    const result = signupMode ? await cloud.auth.signUp({ email, password, options: { emailRedirectTo: "https://miaapotheker-creator.github.io/wishnest/" } }) : await cloud.auth.signInWithPassword({ email, password });
     submitButton.disabled = false;
     if (result.error) { showMessage(result.error.message); return; }
     if (signupMode && !result.data.session) { showMessage("Check your email to confirm your account.", true); return; }
