@@ -9,6 +9,7 @@ const DEFAULT_CATEGORIES = [
   { id: "makeup", name: "Makeup", icon: "✧", color: "#f0c6d6" },
   { id: "accessories", name: "Accessories", icon: "⌁", color: "#ddd0ef" },
   { id: "sports", name: "Sports", icon: "↗", color: "#d7e9df" },
+  { id: "shoes", name: "Shoes", icon: "👟", color: "#d9e5f4" },
   { id: "random", name: "Random", icon: "✿", color: "#f4dfa8" }
 ];
 
@@ -17,6 +18,7 @@ const CATEGORY_EMOJIS = {
   makeup: "💄",
   accessories: "👜",
   sports: "👟",
+  shoes: "👟",
   random: "✦"
 };
 
@@ -63,6 +65,10 @@ function normalizeState(raw) {
       }))
     : fallback.categories;
 
+  if (!categories.some((category) => category.id === "shoes")) {
+    categories.push({ id: "shoes", name: "Shoes", icon: "👟", color: "#d9e5f4" });
+  }
+
   const items = Array.isArray(raw.items)
     ? raw.items.map((item) => ({
         id: String(item.id || createId("wish")),
@@ -79,6 +85,8 @@ function normalizeState(raw) {
         createdAt: Number(item.createdAt || item.addedAt || Date.now())
       }))
     : [];
+
+  const migratedItems = items.map((item) => isShoeWish(item) ? { ...item, category: "shoes" } : item);
 
   const giftCards = Array.isArray(raw.giftCards)
     ? raw.giftCards.map((gift) => ({
@@ -110,7 +118,7 @@ function normalizeState(raw) {
       }))
     : [];
 
-  return { categories, items, giftCards, orders };
+  return { categories, items: migratedItems, giftCards, orders };
 }
 
 function safeId(value) {
@@ -125,6 +133,11 @@ function createId(prefix) {
 
 function safeColor(value) {
   return /^#[0-9a-f]{6}$/i.test(String(value || "")) ? String(value) : "#e4d8f2";
+}
+
+function isShoeWish(item) {
+  const text = `${item.title} ${item.brand} ${item.notes}`.toLowerCase();
+  return /\b(shoe|shoes|sneaker|sneakers|heel|heels|boot|boots|sandal|sandals|loafer|loafers|flats?|clog|clogs|slides?|new balance|nike|adidas|converse|vans)\b/.test(text);
 }
 
 function escapeHtml(value = "") {
