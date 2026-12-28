@@ -1,19 +1,12 @@
-(() => {
-  const SUPABASE_URL = "https://qjmmtvkthrfkwstnaftz.supabase.co";
-  const SUPABASE_KEY = "sb_publishable_fRTZCnNd0jZIqnwGtuzL8w_mxMpBbw-";
-  const cloud = window.supabase?.createClient(SUPABASE_URL, SUPABASE_KEY);
-  if (!cloud) return;
-
-  let user = null;
-  let lastSaved = "";
-  let syncTimer = null;  let lastCloudUpdatedAt = "";
-
   async function waitForApp() {
     for (let attempt = 0; attempt < 40 && !window.wishnestApp; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     return window.wishnestApp;
   }
+
+
+
 
   const style = document.createElement("style");
   style.textContent = `
@@ -28,11 +21,17 @@
   `;
   document.head.appendChild(style);
 
+
+
+
   const button = document.createElement("button");
   button.className = "account-button";
   button.type = "button";
   button.innerHTML = "<b>Y</b><span>Account</span>";
   document.querySelector(".topbar-actions")?.prepend(button);  const avatar = document.querySelector(".avatar");  if (avatar) {    avatar.setAttribute("role", "button");    avatar.setAttribute("tabindex", "0");    avatar.setAttribute("aria-label", "Account");    avatar.title = "Account";    avatar.addEventListener("click", () => button.click());  }
+
+
+
 
   const backdrop = document.createElement("div");
   backdrop.className = "auth-backdrop";
@@ -46,6 +45,9 @@
     </section>`;
   document.body.appendChild(backdrop);
 
+
+
+
   const form = backdrop.querySelector("#authForm");
   const modeButton = backdrop.querySelector("#authMode");
   const submitButton = form.querySelector("[type=submit]");
@@ -56,14 +58,24 @@
   const close = () => { backdrop.hidden = true; };
   const updateButton = () => { button.classList.toggle("is-signed-in", Boolean(user)); button.innerHTML = user ? `<b>✓</b><span>${user.email.split("@")[0]}</span>` : "<b>Y</b><span>Account</span>"; };
 
+
+
+
   async function saveCloud() {
-    const app = await waitForApp();
-    if (!user || !app) return;
-    const data = app.getState();
-    const signature = JSON.stringify(data);
-    if (signature === lastSaved) return;
-    const savedAt = new Date().toISOString();    const { error } = await cloud.from("wishnest_data").upsert({ user_id: user.id, data, updated_at: savedAt });
-    if (!error) { lastSaved = signature; lastCloudUpdatedAt = savedAt; }
+    if (saveInFlight) return;
+    saveInFlight = true;
+    try {
+      const app = await waitForApp();
+      if (!user || !app) return;
+      const data = app.getState();
+      const signature = JSON.stringify(data);
+      if (signature === lastSaved) return;
+      const savedAt = new Date().toISOString();
+      const { error } = await cloud.from("wishnest_data").upsert({ user_id: user.id, data, updated_at: savedAt });
+      if (!error) { lastSaved = signature; lastCloudUpdatedAt = savedAt; }
+    } finally {
+      saveInFlight = false;
+    }
   }
 
   async function loadCloud() {
@@ -75,6 +87,9 @@
     else await saveCloud();
   }
 
+
+
+
   async function refreshCloud() {
     const app = await waitForApp();
     if (!user || !app) return;
@@ -83,6 +98,9 @@
     const remoteSignature = JSON.stringify(data.data);
     if (remoteSignature !== lastSaved && document.visibilityState === "visible") { app.setState(data.data); lastSaved = remoteSignature; }
   }
+
+
+
 
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -96,12 +114,7 @@
     close();
   });
 
-  modeButton.addEventListener("click", () => { signupMode = !signupMode; modeButton.textContent = signupMode ? "Back to login" : "Create account"; submitButton.textContent = signupMode ? "Sign up" : "Log in"; backdrop.querySelector("#authTitle").textContent = signupMode ? "Create your Wishnest account." : "Keep your wishes with you."; });
-  button.addEventListener("click", async () => { if (user) { await cloud.auth.signOut(); showMessage("Signed out."); } else open(); });
-  backdrop.querySelector(".auth-close").addEventListener("click", close);
-  backdrop.addEventListener("click", (event) => { if (event.target === backdrop) close(); });
 
-  cloud.auth.onAuthStateChange(async (_event, session) => { user = session?.user || null; updateButton(); if (user) { await loadCloud(); clearInterval(syncTimer); syncTimer = setInterval(refreshCloud, 4000); } else { clearInterval(syncTimer); lastSaved = ""; lastCloudUpdatedAt = ""; } });
-  window.wishnestCloud = { queue: saveCloud };
-  window.setInterval(saveCloud, 1800);
-})();
+
+
+  modeButton.addEventListener("click", () => { signupMode = !signupMode; modeButton.textContent = signupMode ? "Back to login" : "Create account"; submitButton.textContent = signupMode ? "Sign up" : "Log in"; backdrop.querySelector("#authTitle").textContent = signupMode ? "Create your Wishnest account." : "Keep your wishes with you."; });
