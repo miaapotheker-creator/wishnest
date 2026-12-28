@@ -32,7 +32,7 @@
   button.className = "account-button";
   button.type = "button";
   button.innerHTML = "<b>Y</b><span>Account</span>";
-  document.querySelector(".topbar-actions")?.prepend(button);
+  document.querySelector(".topbar-actions")?.prepend(button);  const avatar = document.querySelector(".avatar");  if (avatar) {    avatar.setAttribute("role", "button");    avatar.setAttribute("tabindex", "0");    avatar.setAttribute("aria-label", "Account");    avatar.title = "Account";    avatar.addEventListener("click", () => button.click());  }
 
   const backdrop = document.createElement("div");
   backdrop.className = "auth-backdrop";
