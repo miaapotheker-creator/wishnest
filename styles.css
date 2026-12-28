@@ -2303,3 +2303,9 @@ body.list-mode .item-notes {
     min-height: 158px;
   }
 }
+
+
+/* Calm, focused layout: keep the features, reduce the layers competing for attention. */
+.sidebar{width:220px;padding:24px 16px}.sidebar-intro,.sidebar-footer{display:none}.side-nav{margin-top:56px}.side-nav .nav-item[data-view-link="insights"]{display:none}.main-content{padding:28px clamp(22px,5vw,62px) 70px}.topbar{margin-bottom:28px}.page-heading{align-items:center;margin-bottom:18px}.page-heading .page-description{display:none}.page-heading h2{margin-top:7px;font-size:clamp(31px,4vw,42px)}.heading-add{flex:0 0 auto}.stats-grid{display:none}.category-card{padding:15px 18px;margin-bottom:14px}.category-card .section-heading{margin-bottom:12px}.category-card .section-heading .eyebrow{display:none}.category-card .section-heading h3{font-size:18px}.collection-card{padding:17px 18px}.collection-heading{margin-top:15px}.collection-heading>span{display:none}.bottom-nav-item[data-view-link="insights"]{display:none}.bottom-nav{grid-template-columns:repeat(4,1fr)}
+@media(max-width:900px){.sidebar{width:196px}.main-content{padding-right:24px;padding-left:24px}}
+@media(max-width:700px){.main-content{padding:18px 14px 92px}.topbar{margin-bottom:22px}.page-heading{gap:12px;margin-bottom:14px}.page-heading h2{font-size:29px}.page-heading .heading-add{padding:10px 12px;font-size:11px}.category-card,.collection-card{padding:14px;border-radius:18px}.category-card .section-heading h3{font-size:16px}.toolbar{gap:8px}.toolbar-controls select{max-width:142px}}
