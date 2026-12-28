@@ -6,7 +6,7 @@
 
   let user = null;
   let lastSaved = "";
-  let syncTimer = null;
+  let syncTimer = null;  let lastCloudUpdatedAt = "";
 
   async function waitForApp() {
     for (let attempt = 0; attempt < 40 && !window.wishnestApp; attempt += 1) {
@@ -62,8 +62,8 @@
     const data = app.getState();
     const signature = JSON.stringify(data);
     if (signature === lastSaved) return;
-    const { error } = await cloud.from("wishnest_data").upsert({ user_id: user.id, data, updated_at: new Date().toISOString() });
-    if (!error) lastSaved = signature;
+    const savedAt = new Date().toISOString();    const { error } = await cloud.from("wishnest_data").upsert({ user_id: user.id, data, updated_at: savedAt });
+    if (!error) { lastSaved = signature; lastCloudUpdatedAt = savedAt; }
   }
 
   async function loadCloud() {
@@ -71,7 +71,7 @@
     if (!user || !app) return;
     const { data, error } = await cloud.from("wishnest_data").select("data,updated_at").eq("user_id", user.id).maybeSingle();
     if (error) { showMessage("Could not load your cloud data."); return; }
-    if (data?.data) { app.setState(data.data); lastSaved = JSON.stringify(data.data); }
+    if (data?.data) { app.setState(data.data); lastSaved = JSON.stringify(data.data); lastCloudUpdatedAt = data.updated_at || ""; }
     else await saveCloud();
   }
 
@@ -79,7 +79,7 @@
     const app = await waitForApp();
     if (!user || !app) return;
     const { data } = await cloud.from("wishnest_data").select("data,updated_at").eq("user_id", user.id).maybeSingle();
-    if (!data?.data) return;
+    if (!data?.data) return;    const remoteUpdatedAt = data.updated_at || "";    if (remoteUpdatedAt && lastCloudUpdatedAt && remoteUpdatedAt <= lastCloudUpdatedAt) return;
     const remoteSignature = JSON.stringify(data.data);
     if (remoteSignature !== lastSaved && document.visibilityState === "visible") { app.setState(data.data); lastSaved = remoteSignature; }
   }
@@ -101,7 +101,7 @@
   backdrop.querySelector(".auth-close").addEventListener("click", close);
   backdrop.addEventListener("click", (event) => { if (event.target === backdrop) close(); });
 
-  cloud.auth.onAuthStateChange(async (_event, session) => { user = session?.user || null; updateButton(); if (user) { await loadCloud(); clearInterval(syncTimer); syncTimer = setInterval(refreshCloud, 4000); } else { clearInterval(syncTimer); lastSaved = ""; } });
+  cloud.auth.onAuthStateChange(async (_event, session) => { user = session?.user || null; updateButton(); if (user) { await loadCloud(); clearInterval(syncTimer); syncTimer = setInterval(refreshCloud, 4000); } else { clearInterval(syncTimer); lastSaved = ""; lastCloudUpdatedAt = ""; } });
   window.wishnestCloud = { queue: saveCloud };
   window.setInterval(saveCloud, 1800);
 })();
