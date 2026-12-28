@@ -888,10 +888,34 @@ function bindEvents() {
     if (button.dataset.action === "edit-item") openItemModal(id);
     if (button.dataset.action === "delete-item") deleteItem(id);
     if (button.dataset.action === "toggle-owned") {
-      item.owned = !item.owned;
-      queueSave();
-      render();
-      showToast(item.owned ? "Marked as bought." : "Moved back to your wishlist.");
+      if (!item.owned) {
+        const alreadyOrdered = appState.orders.some((order) => order.item === item.title && order.store === (item.brand || "Online order") && order.status !== "delivered");
+        if (!alreadyOrdered) {
+          appState.orders.unshift({
+            id: createId("order"),
+            item: item.title,
+            store: item.brand || "Online order",
+            price: item.price,
+            status: "ordered",
+            expected: "",
+            trackingUrl: item.productUrl,
+            orderNumber: "",
+            notes: "Added from your wishlist.",
+            createdAt: Date.now()
+          });
+        }
+        item.owned = true;
+        activeView = "orders";
+        history.replaceState(null, "", "#orders");
+        queueSave();
+        render();
+        showToast("Moved to Orders on the way.");
+      } else {
+        item.owned = false;
+        queueSave();
+        render();
+        showToast("Moved back to your wishlist.");
+      }
     }
   });
 
