@@ -964,7 +964,7 @@ function setupInstallPrompt() {
 }
 
 async function initialize() {
-  appState = await readSavedState();
+  appState = await readSavedState();  window.wishnestApp = {    getState: () => appState,    setState: (nextState) => {      appState = normalizeState(nextState);      render();      queueSave();    }  };
   bindEvents();
   setupInstallPrompt();
   render();
